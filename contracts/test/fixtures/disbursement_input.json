@@ -1,0 +1,13 @@
+{
+  "amount": "500000",
+  "card": 1,
+  "commitments": [
+    "0x1439713178cb9932286560ad028207414c0fb39ce65c9e7232aab4c2ed74d76e",
+    "0x26fa671f886afef54e4c7dad997adbfc98bdc68e4a6d4c09fa9d2365f64fb385",
+    "0x0a5c8b783de0a85994b2aab077f83d1fe7062e207180be307ff327cedac655ef"
+  ],
+  "epoch": 10,
+  "merkle_index": 1,
+  "org": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+  "sk": "777"
+}

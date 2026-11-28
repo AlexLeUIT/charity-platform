@@ -1,0 +1,444 @@
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { execSync } from 'child_process';
+
+const REPO_ROOT = path.join(__dirname, '..', '..', '..');
+const RESULTS_DIR = path.join(REPO_ROOT, 'experiments', 'results', 'quantitative');
+
+function safeExec(command: string): string {
+  try {
+    return execSync(command, {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .toString()
+      .trim();
+  } catch (error) {
+    return 'unknown';
+  }
+}
+
+function buildMetadata() {
+  const cpus = os.cpus();
+
+  return {
+    measured_at: new Date().toISOString(),
+    git_commit: safeExec('git rev-parse --short HEAD'),
+    machine: {
+      cpu: cpus.length > 0 ? cpus[0]!.model.trim() : 'unknown',
+      cpu_cores: cpus.length,
+      total_ram_gb: Math.round((os.totalmem() / 1024 / 1024 / 1024) * 10) / 10,
+      platform: `${os.platform()} ${os.release()}`,
+      node: process.version,
+    },
+    proof_system: {
+      mechanism: 'onchain',
+      library: 'halo2-base / halo2-axiom + snark-verifier-sdk',
+      curve: 'BN254',
+      commitment_scheme: 'KZG (SHPLONK)',
+      k: 13,
+      merkle_depth: 9,
+      max_leaves_per_pool: 512,
+      public_inputs: ['root', 'nullifier', 'amount'],
+      trusted_setup: 'shared/kzg_bn254_13.srs - Perpetual Powers of Tau ceremony, challenge 0085',
+    },
+    solidity: readCompilerSettings(),
+
+    chain: {
+      rpc: 'Ganache 127.0.0.1:8545',
+      startup_command:
+        'ganache --wallet.mnemonic "test test test test test ' +
+        'test test test test test test junk" ' +
+        '--wallet.totalAccounts 501',
+      hardfork: 'Ganache default - must match the evmVersion above',
+      gas_is_a_counted_quantity:
+        'Gas is fixed by the EVM specification, NOT by the client ' +
+        '=> it carries over to mainnet as long as the hardfork ' +
+        'matches. Wall-clock time does NOT carry over.',
+      opcodes_used_by_this_system:
+        'SLOAD, SSTORE, CALL, STATICCALL, memory, calldata - their ' +
+        'prices last changed at Berlin/London, both BEFORE paris. ' +
+        'Shanghai and Cancun only ADD opcodes; they do not reprice ' +
+        "existing ones => these gas figures still hold on today's " +
+        'mainnet.',
+    },
+  };
+}
+
+function readCompilerSettings() {
+  const dir = path.join(REPO_ROOT, 'contracts', 'artifacts', 'build-info');
+
+  if (!fs.existsSync(dir)) {
+    return { note: 'Not compiled yet - compiler settings unavailable' };
+  }
+
+  const result: any[] = [];
+
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith('.json')) {
+      continue;
+    }
+
+    const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const s = (j.input && j.input.settings) || {};
+
+    result.push({
+      solc: j.solcVersion,
+      evm_version: s.evmVersion || '(NOT PINNED - solc default)',
+      optimizer: s.optimizer && s.optimizer.enabled ? 'on' : 'off',
+      optimizer_runs: s.optimizer && s.optimizer.runs ? s.optimizer.runs : null,
+      contracts: Object.keys((j.input && j.input.sources) || {}).map((x: string) => x.split('/').pop()),
+    });
+  }
+
+  return {
+    builds: result,
+    note: 'Read from artifacts/build-info - the settings solc ACTUALLY used, ' + 'not copied from hardhat.config.js.',
+  };
+}
+
+function verifierSizes() {
+  const source = path.join(REPO_ROOT, 'contracts', 'contracts', 'Halo2Verifier.sol');
+
+  const artifact = path.join(
+    REPO_ROOT,
+    'contracts',
+    'artifacts',
+    'contracts',
+    'Halo2Verifier.sol',
+    'Halo2Verifier.json',
+  );
+
+  const result: any = {
+    source_bytes: fs.existsSync(source) ? fs.statSync(source).size : null,
+  };
+
+  if (fs.existsSync(artifact)) {
+    const compiled = JSON.parse(fs.readFileSync(artifact, 'utf8'));
+
+    result.deployed_bytecode_bytes = Math.floor((String(compiled.deployedBytecode).length - 2) / 2);
+
+    result.creation_bytecode_bytes = Math.floor((String(compiled.bytecode).length - 2) / 2);
+
+    result.eip170_limit_bytes = 24576;
+    result.eip170_usage_percent = Math.round((result.deployed_bytecode_bytes / 24576) * 1000) / 10;
+  } else {
+    result.note = 'Not compiled - run `npx hardhat compile` in contracts/ first';
+  }
+
+  return result;
+}
+
+function contractSizes(contractFile: string, contractName: string) {
+  const source = path.join(REPO_ROOT, 'contracts', 'contracts', contractFile);
+
+  const artifact = path.join(REPO_ROOT, 'contracts', 'artifacts', 'contracts', contractFile, `${contractName}.json`);
+
+  const result: any = {
+    source_bytes: fs.existsSync(source) ? fs.statSync(source).size : null,
+  };
+
+  if (!fs.existsSync(artifact)) {
+    result.note = 'Not compiled - run `npx hardhat compile` in contracts/ first';
+    return result;
+  }
+
+  const compiled = JSON.parse(fs.readFileSync(artifact, 'utf8'));
+
+  result.deployed_bytecode_bytes = Math.floor((String(compiled.deployedBytecode).length - 2) / 2);
+
+  result.creation_bytecode_bytes = Math.floor((String(compiled.bytecode).length - 2) / 2);
+
+  result.eip170_limit_bytes = 24576;
+  result.eip170_usage_percent = Math.round((result.deployed_bytecode_bytes / 24576) * 1000) / 10;
+
+  return result;
+}
+
+function withdrawCalldataBytes() {
+  const artifact = path.join(REPO_ROOT, 'contracts', 'artifacts', 'contracts', 'ShieldedPool.sol', 'ShieldedPool.json');
+
+  if (!fs.existsSync(artifact)) {
+    return { note: 'ShieldedPool not compiled' };
+  }
+
+  const compiled = JSON.parse(fs.readFileSync(artifact, 'utf8'));
+
+  const fn = (compiled.abi || []).find((item: any) => item.type === 'function' && item.name === 'withdraw');
+
+  if (!fn) {
+    return { note: 'withdraw not found in ABI' };
+  }
+
+  const proofFile = path.join(RESULTS_DIR, 'proofs_n1.json');
+  let blobBytes: number | null = null;
+
+  if (fs.existsSync(proofFile)) {
+    const records = JSON.parse(fs.readFileSync(proofFile, 'utf8'));
+    if (Array.isArray(records) && records.length > 0) {
+      blobBytes = Number(records[0].calldata_bytes);
+    }
+  }
+
+  if (blobBytes === null || !Number.isFinite(blobBytes)) {
+    return {
+      function_signature: `${fn.name}(${(fn.inputs || []).map((i: any) => i.type).join(',')})`,
+      note: 'proofs_n1.json missing - run experiment:proofs first',
+    };
+  }
+
+  const argCount = (fn.inputs || []).length;
+  const dynamicCount = (fn.inputs || []).filter((i: any) => i.type === 'bytes' || i.type === 'string').length;
+
+  const paddedTo32 = Math.ceil(blobBytes / 32) * 32;
+
+  const bytes = 4 + argCount * 32 + dynamicCount * 32 + paddedTo32;
+
+  return {
+    function_signature: `${fn.name}(${(fn.inputs || []).map((i: any) => i.type).join(',')})`,
+    selector_bytes: 4,
+    total_args: argCount,
+    dynamic_args: dynamicCount,
+    proof_blob_bytes: blobBytes,
+    proof_blob_padded_bytes: paddedTo32,
+    calldata_bytes: bytes,
+    note:
+      'D7 definition: 4-byte selector + all ABI-encoded arguments. ' +
+      'THIS is the figure to compare against ADV (132 bytes), NOT ' +
+      'proof_calldata below.',
+  };
+}
+
+const BLOCK_GAS_LIMIT = 30_000_000;
+
+function readColumn(file: string, name: string): number[] {
+  if (!fs.existsSync(file)) {
+    return [];
+  }
+
+  const lines = String(fs.readFileSync(file, 'utf8'))
+    .split('\n')
+    .filter((l: string) => l.trim().length > 0);
+
+  if (lines.length < 2) {
+    return [];
+  }
+
+  const columnIndex = String(lines[0]).split(',').indexOf(name);
+
+  if (columnIndex < 0) {
+    return [];
+  }
+
+  const values: number[] = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const cells = String(lines[i]).split(',')[columnIndex];
+    const v = Number(cells);
+    if (cells !== undefined && cells !== '' && Number.isFinite(v) && v > 0) {
+      values.push(v);
+    }
+  }
+
+  return values;
+}
+
+function stats(values: number[]) {
+  if (values.length === 0) {
+    return null;
+  }
+
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+
+  return {
+    mean: Math.round(mean),
+    min: Math.min(...values),
+    max: Math.max(...values),
+    samples: values.length,
+    block_gas_percent: Math.round((mean / BLOCK_GAS_LIMIT) * 10000) / 100,
+  };
+}
+
+function blockGasShare() {
+  const file = path.join(RESULTS_DIR, 'gas_onchain_raw.csv');
+
+  if (!fs.existsSync(file)) {
+    return {
+      block_gas_limit: BLOCK_GAS_LIMIT,
+      note: 'gas_onchain_raw.csv missing - run experiment:gas first',
+    };
+  }
+
+  const withdraw = stats(readColumn(file, 'withdraw_gas'));
+  const deployPool = stats(readColumn(file, 'deploy_pool_gas'));
+  const deployVerifier = stats(readColumn(file, 'deploy_verifier_gas'));
+
+  const verifyRecord = stats(readColumn(file, 'verify_record_gas'));
+  const settle = stats(readColumn(file, 'settle_gas'));
+  const splitDesign =
+    verifyRecord === null || settle === null
+      ? null
+      : {
+          total_gas: verifyRecord.mean + settle.mean,
+          block_gas_percent: Math.round(((verifyRecord.mean + settle.mean) / BLOCK_GAS_LIMIT) * 10000) / 100,
+          note:
+            'verify_record_gas + settle_gas - the split design, which is ' +
+            'the real withdrawal path. Costs more than the folded ' +
+            '`withdraw` because of the second transaction base fee plus ' +
+            'the Claim storage write.',
+        };
+
+  const wholeSystem =
+    deployPool === null || deployVerifier === null
+      ? null
+      : {
+          total_gas: deployVerifier.mean + deployPool.mean,
+          block_gas_percent: Math.round(((deployVerifier.mean + deployPool.mean) / BLOCK_GAS_LIMIT) * 10000) / 100,
+          consists_of: 'deploy_verifier_gas + deploy_pool_gas',
+          second_pool_onward: deployPool.mean,
+          second_pool_note: 'if the verifier is reused - see ' + 'contracts/test/PoolIsolation.js assertion 1',
+        };
+
+  return {
+    block_gas_limit: BLOCK_GAS_LIMIT,
+
+    withdraw: withdraw,
+    verify_record: verifyRecord,
+    settle: settle,
+    split_total: splitDesign,
+    deploy_pool: deployPool,
+    deploy_verifier: deployVerifier,
+    whole_system: wholeSystem,
+
+    note:
+      'block_gas_limit is an ASSUMPTION about mainnet (30M), not a ' +
+      'measurement. The gas figures are real measurements on Ganache. ' +
+      '`withdraw` is a RECURRING per-transaction cost; `whole_system` ' +
+      'is a ONE-TIME cost - two different questions.',
+  };
+}
+
+function bytecodeVsDeployGas(
+  poolBytes: number | null,
+  poolGas: number | null,
+  verifierBytes: number | null,
+  verifierGas: number | null,
+) {
+  function one(byte: number | null, gas: number | null) {
+    if (byte === null || gas === null) {
+      return null;
+    }
+
+    const codeDeposit = byte * 200;
+
+    return {
+      deployed_bytecode_bytes: byte,
+      code_deposit_gas: codeDeposit,
+      deploy_gas_measured: gas,
+      remainder: gas - codeDeposit,
+      gas_per_byte_measured: Math.round((gas / byte) * 100) / 100,
+    };
+  }
+
+  return {
+    g_codedeposit_per_byte: 200,
+    g_codedeposit_source: 'Ethereum Yellow Paper - an EVM constant, NOT a measurement',
+    measured_slope_gas_per_byte:
+      poolBytes === null || poolGas === null || verifierBytes === null || verifierGas === null
+        ? null
+        : Math.round(((poolGas / poolBytes + verifierGas / verifierBytes) / 2) * 10) / 10,
+    measured_slope_source:
+      'arithmetic mean of the two measured points in `pool` and ' +
+      '`verifier` below - recomputed on every run, never hand-typed',
+    slope_explanation:
+      '200 (code deposited on chain) + the rest (creation bytecode is ' +
+      'also sent as transaction calldata, plus constructor work) - ' +
+      'the same bytes are paid twice',
+    pool: one(poolBytes, poolGas),
+    verifier: one(verifierBytes, verifierGas),
+    remainder_consists_of:
+      '21 000 base transaction + 32 000 contract creation ' +
+      '+ calldata for the creation bytecode + constructor execution',
+    note:
+      'Bytecode size and deploy gas are TWO VIEWS of one thing: bytes ' +
+      "answer 'is it allowed on chain at all' (EIP-170), gas answers " +
+      "'how much does it cost'.",
+  };
+}
+
+function calldataSizes() {
+  const perN: any = {};
+
+  for (const n of [1, 10, 30, 60, 100, 500]) {
+    const file = path.join(RESULTS_DIR, `proofs_n${n}.json`);
+
+    if (!fs.existsSync(file)) {
+      perN[`n${n}`] = { note: 'not generated yet' };
+      continue;
+    }
+
+    const records = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+    if (!Array.isArray(records) || records.length === 0) {
+      perN[`n${n}`] = { note: 'file is empty' };
+      continue;
+    }
+
+    const sizes = records.map((r: any) => Number(r.calldata_bytes));
+
+    perN[`n${n}`] = {
+      records: records.length,
+      calldata_bytes_min: Math.min(...sizes),
+      calldata_bytes_max: Math.max(...sizes),
+      generated_at: fs.statSync(file).mtime.toISOString(),
+    };
+  }
+
+  return {
+    public_input_bytes: 128,
+    public_input_layout: '[0..32) root · [32..64) nullifier · [64..96) amount · [96..128) recipient',
+    per_scenario: perN,
+    note:
+      'calldata = 128-byte public input + the proof blob. Size does NOT ' +
+      'depend on n: every student has their own proof and the Merkle ' +
+      'depth is fixed at 9.',
+  };
+}
+
+function main() {
+  if (!fs.existsSync(RESULTS_DIR)) {
+    fs.mkdirSync(RESULTS_DIR, { recursive: true });
+  }
+
+  const verifierInfo: any = verifierSizes();
+  const poolSizes: any = contractSizes('ShieldedPool.sol', 'ShieldedPool');
+  const blockGas: any = blockGasShare();
+
+  const output = {
+    metadata: buildMetadata(),
+    verifier_contract: verifierInfo,
+
+    pool_contract: poolSizes,
+    withdraw_calldata: withdrawCalldataBytes(),
+    block_gas: blockGas,
+
+    bytecode_vs_deploy_gas: bytecodeVsDeployGas(
+      typeof poolSizes.deployed_bytecode_bytes === 'number' ? poolSizes.deployed_bytecode_bytes : null,
+      blockGas.deploy_pool ? blockGas.deploy_pool.mean : null,
+      typeof verifierInfo.deployed_bytecode_bytes === 'number' ? verifierInfo.deployed_bytecode_bytes : null,
+      blockGas.deploy_verifier ? blockGas.deploy_verifier.mean : null,
+    ),
+
+    proof_calldata: calldataSizes(),
+  };
+
+  const target = path.join(RESULTS_DIR, 'artifact_sizes.json');
+
+  fs.writeFileSync(target, JSON.stringify(output, null, 2));
+
+  console.log(JSON.stringify(output, null, 2));
+  console.error(`\nĐã ghi: ${target}`);
+}
+
+main();

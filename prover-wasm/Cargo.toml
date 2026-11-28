@@ -1,0 +1,41 @@
+[package]
+name = "prover-wasm"
+version = "0.1.0"
+edition = "2021"
+
+# DX7 — goi crate RIENG, khong phai thanh vien workspace goc (circuits, prover).
+# Bang [workspace] rong ben duoi lam no tu la goc workspace cua chinh no, nen
+# them no vao repo KHONG dong toi `cargo build --release -p prover` cua mach
+# native — tuc khong dong toi bat ky so do nao. Xem code/HUONG_DAN_DX7.md muc 4.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+prover = { path = "../prover" }
+circuits = { path = "../circuits" }
+# Tat tinh nang mac dinh cua halo2-base (display, test-utils): ban WASM chi can
+# halo2-axiom lam lop halo2_proofs.
+halo2-base = { version = "0.5.0", default-features = false, features = ["halo2-axiom"] }
+snark-verifier = { version = "0.2.3", default-features = false, features = ["loader_evm", "halo2-axiom"] }
+rand = "0.8"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"
+
+# Chi khi build cho trinh duyet. `getrandom` can tinh nang `js` thi moi lay
+# duoc so ngau nhien tu `crypto.getRandomValues`; thieu no thi target
+# wasm32-unknown-unknown KHONG bien dich duoc.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+js-sys = "0.3"
+
+# halo2-base 0.5.0 tren crates.io tu bat moi tinh nang mac dinh cua halo2-axiom,
+# trong do co `multicore` — ma halo2-axiom cam `multicore` tren wasm32. Ban sao
+# trong vendor/ chi khac ban goc o DUNG hai dong (tat tinh nang mac dinh).
+# [patch] chi co hieu luc trong workspace NAY — build native cua ONC van dung
+# halo2-base goc tu crates.io.
+[patch.crates-io]
+halo2-base = { path = "vendor/halo2-base" }

@@ -1,0 +1,98 @@
+[
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 0,
+    "answer": "received",
+    "tag": "0x018d5a2d833781d00ce27d73bed55055d1315f60cd40c507fbc0249c163b7394"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 0,
+    "answer": "not_received",
+    "tag": "0x0686a3a6ab8d6aec235a45c9f6fc8c0b464ae24aa24c3e66c25cb8d341394bee"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 1,
+    "answer": "received",
+    "tag": "0x0e7e684c858a3858782ec3c150d6ba7bedefde0bf0d4c435e5255eece856f2f5"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 1,
+    "answer": "not_received",
+    "tag": "0x2be9bb70bc45358c0771920cbb7d3087234cc1f18a1689da2e5186064792877f"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 2,
+    "answer": "received",
+    "tag": "0x088aa29458e6f214012ce134de1aca375a1009dbe136612c9650d6772f7cd6d1"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 2,
+    "answer": "not_received",
+    "tag": "0x044e03d142930c3d29f541294e7ce01ec72ae72a797f7f55c79847f9470765d5"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 123456789,
+    "answer": "received",
+    "tag": "0x10b0091885e22c5382852a816b8612318f113bbce584053cedc6c8e3c072d8a6"
+  },
+  {
+    "contract": "0x700b6A60ce7EaaEA56F065753d8dcB9653dbAD35",
+    "payoutId": 123456789,
+    "answer": "not_received",
+    "tag": "0x1e842369a0157c2a7b003aaa65a72962141046455c86447538e893269188b9b3"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 0,
+    "answer": "received",
+    "tag": "0x178f9581eeb32db899391c9ed1db206aae970a4eda80d9bc4e130b255fa7ba4f"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 0,
+    "answer": "not_received",
+    "tag": "0x13f092b99d60d13ce1bb45b1483ba96c09a77bc5a066e879a8b3f669c84e4c57"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 1,
+    "answer": "received",
+    "tag": "0x06bc79b9d23bf479a5a9e5e66d58eccc8995f59ea92375b4e58082ee7b76635f"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 1,
+    "answer": "not_received",
+    "tag": "0x07a260b35108229f94ae065b232a1238f1d60ab449f08bf8912c2bc9e60eb10c"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 2,
+    "answer": "received",
+    "tag": "0x0ef5df9b0a34cad4d1b7238fcbdb794f6fa046ce28e4f3fbe101f8fac292ef84"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 2,
+    "answer": "not_received",
+    "tag": "0x02e298046072504e89e029df96ceb4061f2b490b25a7ca7a60994b3b92cf65a4"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 123456789,
+    "answer": "received",
+    "tag": "0x2603aaf4b3a77a0ec93c645fa453dda76e117e70ece81294538659230760de10"
+  },
+  {
+    "contract": "0xa664ba4394b364434d6e23bbbade872433751c03",
+    "payoutId": 123456789,
+    "answer": "not_received",
+    "tag": "0x1f4117aa463d2d8f8c35cbcb1608f984e63930debff22031ef280bd74565364a"
+  }
+]

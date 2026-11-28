@@ -1,0 +1,24 @@
+{
+  "university": {
+    "name": "Truong Dai hoc",
+    "walletAddress": "0xf361Cd54093192C3E45A776672EF7dc1a5209ab6"
+  },
+  "student": {
+    "id": 24560002,
+    "email": "24560002@gmail.com",
+    "walletAddress": "0x7c81010C612EdF3b7caBdCA2a04dc00e9C147C5b",
+    "privateKey": "0xff4d7dd6f361bf481e5cfbf48c58fce218754fbf8bf356027bee2fc9f6a73c11",
+    "wrongPrivateKey": "0xff4d7dd6f361bf481e5cfbf48c58fce218754fbf8bf356027bee2fc9f6a73c12"
+  },
+  "scholarship": {
+    "amountWei": "100000000000000000"
+  },
+  "pool": {
+    "initialFundingWei": "1000000000000000000",
+    "sponsorWalletAddress": "0x022BE2EC65A8b3860f2760bd26916B9fAe1F10EB",
+    "sponsorAmountWei": "500000000000000000"
+  },
+  "run": {
+    "resetDatabase": true
+  }
+}

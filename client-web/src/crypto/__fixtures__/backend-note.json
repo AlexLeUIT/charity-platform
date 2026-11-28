@@ -1,0 +1,19 @@
+{
+  "createdBy": "backend/src/clients/ipfs/ipfsClient.ts (encryptNoteForStudent, derivePublicKeyFromPrivateKey)",
+  "notePrivateKey": "0x65abff9581a84f8349d7dc8adeed7bf264c2f8ab6a4fe78aff57591b8d0b14b0",
+  "notePublicKey": "0x0456b2d5cff3d6c0583849629c826477237e91e5c9cdcd28a5be876bbbeebd53e9cc6ecd96a2991c42850b4d09fe8a8eedaacb187324dbed652b0318d89b995398",
+  "note": {
+    "student_id": 24561001,
+    "amount": "100000000000000000",
+    "rho": "1234567890123456789012345678901234567890"
+  },
+  "envelope": {
+    "version": "ecdh-secp256k1-aes-256-gcm-v1",
+    "ephemeralPublicKey": "0x048612a99747e8b905a5198a9b7672dfb43e398680c41a01301d4e736a9f2266209372e13e60158118d895faba9497f748630098ab5dec1b7c625bb5f6d287cba2",
+    "iv": "c0310904ffab59682f1bbf4a",
+    "authTag": "e384e6a1063de85ca9e4c4fd12aff228",
+    "ciphertext": "e43d500efd2b00826c55e6817debd53ac6316bdeecb7f61bbe78a89682152dd6660bb6d4b459162d1f6e13faff2144358b9c7c97aa157c02dc0fffc1550f1d77332416358ea5e25be5b7d1d16a6c19f2d843d1a112393c5b40f6c91b24532c61e26451c4ee1c"
+  },
+  "otherPrivateKey": "0xca75d14d8096e9e75834360fbecb7287f5cd2695c043591eceda00da959dc35f",
+  "otherPublicKey": "0x0499920fa8335afd3ae2d96cca25b3a3b770283595ba0a83ef57711c1041d2cd1639b5e326f95e69230f6a6c35f3bda42d1866f37ac3201c2aa76f680b244deeb8"
+}

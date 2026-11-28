@@ -1,0 +1,82 @@
+{
+  "university": {
+    "name": "Truong Dai hoc Thuc nghiem An danh (on-chain)"
+  },
+  "student": {
+    "startingStudentId": 24580000,
+    "amountWei": "100000000000000000",
+    "amountStep": "10000000000000000"
+  },
+  "scenario": [
+    {
+      "n": 1,
+      "withdrawerCount": 1,
+      "sameAmount": true
+    },
+    {
+      "n": 1,
+      "withdrawerCount": 1,
+      "sameAmount": false
+    },
+    {
+      "n": 10,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 10,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    },
+    {
+      "n": 30,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 30,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    },
+    {
+      "n": 60,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 60,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    },
+    {
+      "n": 100,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 100,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    },
+    {
+      "n": 353,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 353,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    },
+    {
+      "n": 500,
+      "withdrawerCount": 3,
+      "sameAmount": true
+    },
+    {
+      "n": 500,
+      "withdrawerCount": 3,
+      "sameAmount": false
+    }
+  ]
+}
